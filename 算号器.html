@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garmin 表盘专属算号器 (修正版)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        h2 { margin-top: 0; color: #333; font-size: 22px; }
+        .input-group { margin-bottom: 20px; }
+        input[type="text"] { width: 80%; padding: 12px; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; text-align: center; text-transform: uppercase; }
+        input[type="text"]:focus { border-color: #007bff; outline: none; }
+        button { background-color: #007bff; color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 8px; cursor: pointer; width: 100%; margin-bottom: 10px; transition: 0.3s; }
+        button:hover { background-color: #0056b3; }
+        .btn-copy { background-color: #28a745; }
+        .btn-copy:hover { background-color: #218838; }
+        .result-box { background-color: #e9ecef; padding: 15px; border-radius: 8px; margin: 20px 0; font-size: 28px; font-weight: bold; color: #d9534f; letter-spacing: 2px; }
+        .history { font-size: 14px; color: #666; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
+        .history span { font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>表盘激活码生成器</h2>
+    
+    <div class="input-group">
+        <input type="text" id="deviceId" placeholder="输入手表显示的ID" autocomplete="off">
+    </div>
+
+    <button onclick="generateCode()">生成激活码</button>
+    
+    <div class="result-box" id="resultDisplay">等待计算...</div>
+    
+    <button class="btn-copy" onclick="copyCode()">📋 一键复制</button>
+
+    <div class="history">
+        上次生成的激活码: <span id="lastCodeDisplay">无</span>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        let lastCode = localStorage.getItem("lastGarminCode");
+        if (lastCode) {
+            document.getElementById("lastCodeDisplay").innerText = lastCode;
+        }
+    };
+
+    function generateCode() {
+        // 关键修复：强制转换为小写 (.toLowerCase)，与 Garmin 底层未 toUpper 的数据保持绝对一致
+        let input = document.getElementById("deviceId").value.trim().toLowerCase();
+        
+        if (input.startsWith("id:")) {
+            input = input.substring(3);
+        }
+
+        if (input.length < 2) {
+            alert("请至少输入2个有效字符！");
+            return;
+        }
+
+        // 取前2个字符的 ASCII 码 (此时已是小写状态) + 10154
+        let char1 = input.charCodeAt(0);
+        let char2 = input.charCodeAt(1);
+        let secretKey = 10154;
+        
+        let activationCode = char1 + char2 + secretKey;
+
+        document.getElementById("resultDisplay").innerText = activationCode;
+
+        let previousCode = localStorage.getItem("lastGarminCode");
+        if (previousCode) {
+            document.getElementById("lastCodeDisplay").innerText = previousCode;
+        }
+        localStorage.setItem("lastGarminCode", activationCode);
+    }
+
+    function copyCode() {
+        let code = document.getElementById("resultDisplay").innerText;
+        if (code === "等待计算...") {
+            alert("请先生成激活码！");
+            return;
+        }
+        navigator.clipboard.writeText(code).then(() => {
+            alert("复制成功: " + code);
+        }).catch(err => {
+            alert("复制失败，请手动复制");
+        });
+    }
+</script>
+
+</body>
+</html>
